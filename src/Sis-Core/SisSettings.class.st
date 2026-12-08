@@ -128,7 +128,7 @@ SisSettings >> screenshotDirectory [
 
 { #category : 'accessing' }
 SisSettings >> stackSize [
-	^ self at: #stackSize ifAbsentPut: [ 100 ]
+	^ self at: #stackSize ifAbsent: [ 100 ]
 ]
 
 { #category : 'accessing' }
@@ -155,6 +155,8 @@ SisSettings >> teapotConfig [
 
 { #category : 'converting' }
 SisSettings >> asDictionary [
+	"Answer the explicitly set values plus the current values of the defined keys.
+	Defined keys that were not set explicitly are computed, not stored in settingsDict."
 	| dict |
 	dict := Dictionary new.
 	self keys do: [ :each | dict at: each put: (self at: each) ].

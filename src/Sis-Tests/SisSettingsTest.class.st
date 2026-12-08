@@ -81,3 +81,30 @@ SisSettingsTest >> testScreenshotDirFollowsEnvironment [
 	self assert: settings screenshotDir equals: '/tmp/b'.
 	self deny: (settings settingsDict includesKey: #screenshotDir)
 ]
+
+{ #category : 'tests' }
+SisSettingsTest >> testAsDictionaryDoesNotCacheStackSizeDefault [
+	self assert: (settings asDictionary at: #stackSize) equals: 100.
+	self deny: (settings settingsDict includesKey: #stackSize)
+]
+
+{ #category : 'tests' }
+SisSettingsTest >> testClassInitializeDropsCachedDefault [
+	"Loading a new version re-runs SisSettings class >> initialize, which must drop
+	values cached in a saved image (e.g. the snapshot build port)."
+	| saved |
+	saved := SisSettings default.
+	[
+		SisSettings default settingsDict: (IdentityDictionary with: #port -> 8096).
+		SisSettings initialize.
+		self deny: (SisSettings default settingsDict includesKey: #port).
+		self deny: SisSettings default identicalTo: saved ]
+		ensure: [ SisSettings instVarNamed: 'default' put: saved ]
+]
+
+{ #category : 'tests' }
+SisSettingsTest >> testExplicitStackSizeIsKept [
+	settings stackSize: 200.
+	self assert: settings stackSize equals: 200.
+	self assert: (settings settingsDict at: #stackSize) equals: 200
+]
