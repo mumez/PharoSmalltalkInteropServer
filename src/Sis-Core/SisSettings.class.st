@@ -23,6 +23,8 @@ SisSettings class >> defaultCopied [
 
 { #category : 'class initialization' }
 SisSettings class >> initialize [
+	"Discard the default settings so that values cached from environment variables
+	by older versions (e.g. #port in a saved image) are dropped on load."
 	super initialize.
 	default := nil
 ]
@@ -46,12 +48,10 @@ SisSettings >> at: key fallback: anArray type: aClass [
 
 { #category : 'actions-dictionary' }
 SisSettings >> at: key fallback: anArray [
-	^ self at: key ifAbsentPut: [
-		| envKey default rawValue |
-		envKey := anArray first.
-		default := anArray last.
-		self envAt: envKey ifAbsent: [ default ].
-	]
+	"Answer the explicitly set value, or else the environment variable or default value.
+	The fallback value is not stored, so it is re-read every time (also after an image restart)."
+	^ self at: key ifAbsent: [
+		self envAt: anArray first ifAbsent: [ anArray last ] ]
 ]
 
 { #category : 'actions-dictionary' }
@@ -143,12 +143,7 @@ SisSettings >> teapotConfigKeys [
 
 { #category : 'accessing-keys' }
 SisSettings >> definedSettingsKeys [
-	^ #(#screenshotDir #stackSize)
-]
-
-{ #category : 'private' }
-SisSettings >> ensureDefinedKeys [
-	self definedSettingsKeys do: [:each | self perform: each asSymbol ]
+	^ #(#port #screenshotDir #stackSize)
 ]
 
 { #category : 'converting' }
@@ -160,8 +155,11 @@ SisSettings >> teapotConfig [
 
 { #category : 'converting' }
 SisSettings >> asDictionary [
-    self ensureDefinedKeys.
-	^ (self keys collect: [ :each | each -> (self at: each)]) asDictionary
+	| dict |
+	dict := Dictionary new.
+	self keys do: [ :each | dict at: each put: (self at: each) ].
+	self definedSettingsKeys do: [ :each | dict at: each put: (self perform: each) ].
+	^ dict
 ]
 
 { #category : 'private' }
