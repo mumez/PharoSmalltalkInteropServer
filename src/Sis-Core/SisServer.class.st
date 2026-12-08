@@ -891,7 +891,7 @@ SisServer >> start [
 SisServer >> statusString [
 	^ 'isRunning={1}, settings={2}' format: {
 			  self isRunning printString.
-			  self settings settingsDict associations printString }
+			  self settings asDictionary associations printString }
 ]
 
 { #category : 'actions' }

@@ -28,14 +28,25 @@ SisTest >> testIsRunningWithoutTeapot [
 
 { #category : 'tests-printing' }
 SisTest >> testStatusStringWhenNotRunning [
-	| server |
+	| server status |
 	server := SisServer new.
 	server settings: (SisSettings new
 			 at: #port put: 8086;
 			 yourself).
-	self
-		assert: server statusString
-		equals: 'isRunning=false, settings={#port->8086}'
+	status := server statusString.
+	self assert: (status beginsWith: 'isRunning=false, settings={').
+	self assert: (status includesSubstring: '#port->8086').
+	self assert: (status includesSubstring: '#stackSize->100')
+]
+
+{ #category : 'tests-printing' }
+SisTest >> testStatusStringIncludesPortFromEnvironment [
+	| server settings |
+	settings := SisSettingsForTest new.
+	settings testEnvironment at: 'PHARO_SIS_PORT' put: '8087'.
+	server := SisServer new.
+	server settings: settings.
+	self assert: (server statusString includesSubstring: '#port->8087')
 ]
 
 { #category : 'tests-printing' }
@@ -50,9 +61,9 @@ SisTest >> testPrintOn [
 	server settings: (SisSettings new
 			 at: #port put: 8086;
 			 yourself).
-	self
-		assert: server printString
-		equals: 'a SisServer(isRunning=false, settings={#port->8086})'
+	self assert: (server printString beginsWith: 'a SisServer(isRunning=false, settings={').
+	self assert: (server printString includesSubstring: '#port->8086').
+	self assert: (server printString endsWith: '})')
 ]
 
 { #category : 'private' }
