@@ -121,6 +121,8 @@ Default values can be overridden via environment variables before starting the P
 | `PHARO_SIS_PORT` | Server port | `8086` |
 | `PHARO_SIS_SCREENSHOT_DIR` | Screenshot save directory | system temp dir |
 
+Settings changed at runtime (e.g. `SisSettings default port: 9090`, `SisServer current settings at:put:`, or `/apply-settings`) last only while the image is running. They are discarded when the image restarts, even if the image was saved, and the values are read again from the environment variables above or their defaults. To keep a value across restarts, set it with an environment variable such as `PHARO_SIS_PORT`.
+
 ### Settings Management via API
 
 Settings can also be managed dynamically through HTTP endpoints. The API accepts both camelCase and snake_case keys (e.g., `stackSize` or `stack_size`), which are automatically normalized to camelCase:
