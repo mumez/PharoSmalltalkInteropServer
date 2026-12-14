@@ -66,6 +66,8 @@ SisServer class >> startUp: isImageStarting [
 
 	isImageStarting ifFalse: [ ^ self ].
 
+	"Settings set explicitly in the previous session must not survive an image save."
+	SisSettings resetDefault.
 	current ifNotNil: [ current stop ].
 	current := nil.
 

@@ -1,5 +1,5 @@
 "
-I test that SisSettings re-reads values that come from environment variables instead of caching them.
+I test how SisSettings reads values from environment variables, caches them, and drops them when the default settings are reset.
 "
 Class {
 	#name : 'SisSettingsTest',
@@ -18,10 +18,11 @@ SisSettingsTest >> setUp [
 ]
 
 { #category : 'tests' }
-SisSettingsTest >> testAsDictionaryDoesNotCacheEnvironmentValues [
+SisSettingsTest >> testAsDictionaryCachesEnvironmentValues [
+	settings testEnvironment at: 'PHARO_SIS_PORT' put: '8087'.
 	settings asDictionary.
-	self deny: (settings settingsDict includesKey: #port).
-	self deny: (settings settingsDict includesKey: #screenshotDir)
+	self assert: (settings settingsDict at: #port) equals: '8087'.
+	self assert: (settings settingsDict includesKey: #screenshotDir)
 ]
 
 { #category : 'tests' }
@@ -53,33 +54,33 @@ SisSettingsTest >> testExplicitPortSurvivesCopy [
 ]
 
 { #category : 'tests' }
-SisSettingsTest >> testPortDefaultIsNotCached [
+SisSettingsTest >> testPortDefaultIsCached [
 	self assert: settings port equals: 8086.
-	self deny: (settings settingsDict includesKey: #port)
+	self assert: (settings settingsDict at: #port) equals: 8086
 ]
 
 { #category : 'tests' }
-SisSettingsTest >> testPortFollowsEnvironment [
+SisSettingsTest >> testCachedPortIgnoresLaterEnvironmentChange [
 	settings testEnvironment at: 'PHARO_SIS_PORT' put: '8096'.
 	self assert: settings port equals: 8096.
 	settings testEnvironment at: 'PHARO_SIS_PORT' put: '8087'.
-	self assert: settings port equals: 8087
+	self assert: settings port equals: 8096
 ]
 
 { #category : 'tests' }
-SisSettingsTest >> testPortFromEnvironmentIsNotCached [
+SisSettingsTest >> testPortFromEnvironmentIsCached [
 	settings testEnvironment at: 'PHARO_SIS_PORT' put: '8087'.
 	self assert: settings port equals: 8087.
-	self deny: (settings settingsDict includesKey: #port)
+	self assert: (settings settingsDict at: #port) equals: '8087'
 ]
 
 { #category : 'tests' }
-SisSettingsTest >> testScreenshotDirFollowsEnvironment [
+SisSettingsTest >> testScreenshotDirFromEnvironmentIsCached [
 	settings testEnvironment at: 'PHARO_SIS_SCREENSHOT_DIR' put: '/tmp/a'.
 	self assert: settings screenshotDir equals: '/tmp/a'.
 	settings testEnvironment at: 'PHARO_SIS_SCREENSHOT_DIR' put: '/tmp/b'.
-	self assert: settings screenshotDir equals: '/tmp/b'.
-	self deny: (settings settingsDict includesKey: #screenshotDir)
+	self assert: settings screenshotDir equals: '/tmp/a'.
+	self assert: (settings settingsDict at: #screenshotDir) equals: '/tmp/a'
 ]
 
 { #category : 'tests' }
@@ -109,4 +110,23 @@ SisSettingsTest >> testExplicitStackSizeIsKept [
 	settings stackSize: 200.
 	self assert: settings stackSize equals: 200.
 	self assert: (settings settingsDict at: #stackSize) equals: 200
+]
+
+{ #category : 'tests' }
+SisSettingsTest >> testResetDefaultDropsExplicitPort [
+	"Image startup calls SisSettings resetDefault, so a port set explicitly
+	(e.g. the snapshot build port) does not survive an image save and restart."
+	| saved explicit |
+	saved := SisSettings instVarNamed: 'default'.
+	[
+		explicit := SisSettings new.
+		explicit port: 8096.
+		SisSettings instVarNamed: 'default' put: explicit.
+		SisSettings resetDefault.
+		self deny: SisSettings default identicalTo: explicit.
+		self deny: (SisSettings default settingsDict includesKey: #port).
+		self
+			assert: SisSettings default port
+			equals: (OSEnvironment current at: 'PHARO_SIS_PORT' ifAbsent: [ 8086 ]) asString asInteger ]
+		ensure: [ SisSettings instVarNamed: 'default' put: saved ]
 ]

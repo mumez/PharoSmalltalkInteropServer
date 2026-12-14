@@ -23,9 +23,17 @@ SisSettings class >> defaultCopied [
 
 { #category : 'class initialization' }
 SisSettings class >> initialize [
-	"Discard the default settings so that values cached from environment variables
-	by older versions (e.g. #port in a saved image) are dropped on load."
+	"Discard the default settings so that values kept in an existing image
+	(e.g. #port in a saved image) are dropped on load."
 	super initialize.
+	self resetDefault
+]
+
+{ #category : 'class initialization' }
+SisSettings class >> resetDefault [
+	"Discard the default settings. Called on image startup (see SisServer class >> startUp:),
+	so explicitly set values last only while the image runs, and values are re-read
+	from environment variables or defaults after a restart."
 	default := nil
 ]
 
@@ -49,8 +57,9 @@ SisSettings >> at: key fallback: anArray type: aClass [
 { #category : 'actions-dictionary' }
 SisSettings >> at: key fallback: anArray [
 	"Answer the explicitly set value, or else the environment variable or default value.
-	The fallback value is not stored, so it is re-read every time (also after an image restart)."
-	^ self at: key ifAbsent: [
+	The fallback value is cached, so the environment is read only once per settings instance.
+	The cache does not survive an image restart, because SisSettings resetDefault is called on startup."
+	^ self at: key ifAbsentPut: [
 		self envAt: anArray first ifAbsent: [ anArray last ] ]
 ]
 
@@ -155,8 +164,7 @@ SisSettings >> teapotConfig [
 
 { #category : 'converting' }
 SisSettings >> asDictionary [
-	"Answer the explicitly set values plus the current values of the defined keys.
-	Defined keys that were not set explicitly are computed, not stored in settingsDict."
+	"Answer the stored values plus the current values of the defined keys."
 	| dict |
 	dict := Dictionary new.
 	self keys do: [ :each | dict at: each put: (self at: each) ].
