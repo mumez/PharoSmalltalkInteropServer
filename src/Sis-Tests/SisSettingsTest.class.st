@@ -92,13 +92,15 @@ SisSettingsTest >> testAsDictionaryDoesNotCacheStackSizeDefault [
 SisSettingsTest >> testClassInitializeDropsCachedDefault [
 	"Loading a new version re-runs SisSettings class >> initialize, which must drop
 	values cached in a saved image (e.g. the snapshot build port)."
-	| saved |
-	saved := SisSettings default.
+	| saved cached |
+	saved := SisSettings instVarNamed: 'default'.
 	[
-		SisSettings default settingsDict: (IdentityDictionary with: #port -> 8096).
+		cached := SisSettings new.
+		cached settingsDict: (IdentityDictionary with: #port -> 8096).
+		SisSettings instVarNamed: 'default' put: cached.
 		SisSettings initialize.
 		self deny: (SisSettings default settingsDict includesKey: #port).
-		self deny: SisSettings default identicalTo: saved ]
+		self deny: SisSettings default identicalTo: cached ]
 		ensure: [ SisSettings instVarNamed: 'default' put: saved ]
 ]
 
