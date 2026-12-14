@@ -116,17 +116,16 @@ SisSettingsTest >> testExplicitStackSizeIsKept [
 SisSettingsTest >> testResetDefaultDropsExplicitPort [
 	"Image startup calls SisSettings resetDefault, so a port set explicitly
 	(e.g. the snapshot build port) does not survive an image save and restart."
-	| saved explicit |
+	| saved explicit fallbackPort |
 	saved := SisSettings instVarNamed: 'default'.
+	fallbackPort := SisSettings new port.
 	[
 		explicit := SisSettings new.
-		explicit port: 8096.
+		explicit port: fallbackPort + 1.
 		SisSettings instVarNamed: 'default' put: explicit.
 		SisSettings resetDefault.
 		self deny: SisSettings default identicalTo: explicit.
 		self deny: (SisSettings default settingsDict includesKey: #port).
-		self
-			assert: SisSettings default port
-			equals: (OSEnvironment current at: 'PHARO_SIS_PORT' ifAbsent: [ 8086 ]) asString asInteger ]
+		self assert: SisSettings default port equals: fallbackPort ]
 		ensure: [ SisSettings instVarNamed: 'default' put: saved ]
 ]
